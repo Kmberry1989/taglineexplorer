@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Touchy Subjects LLC - Tagline Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Harmony (Off-white background, charcoal text, muted earth-tone accents: terracotta, sage, mustard, slate, mauve) -->
+    <!-- Application Structure Plan: A dashboard-style explorer designed for marketing and branding teams. The structure includes a top-level introduction, an interactive category selector (pill navigation) to filter taglines, a dynamic grid displaying the taglines as interactive 'cards' (with copy-to-clipboard functionality for utility), and a meta-analytical visualization section showing the distribution of brand messaging vectors. This non-linear, exploratory structure allows users to quickly find, evaluate, and extract the right tone for specific product campaigns. -->
+    <!-- Visualization & Content Choices: 
+         1. Interactive Tagline Cards (Goal: Explore/Inform) -> CSS/HTML Grid + JS -> Justification: Allows easy reading and interaction (copying) of qualitative text without clutter. 
+         2. Category Distribution Donut Chart (Goal: Organize/Compare) -> Chart.js Canvas -> Justification: Provides a quick visual summary of the brand's messaging balance across different conceptual pillars. 
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F9F8F6; /* Warm neutral background */
+            color: #333333;
+        }
+
+        h1, h2, h3, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F0EFEA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D1D0CB;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #B8B7B2;
+        }
+
+        .toast {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <header class="bg-[#EAE7E0] py-12 px-4 shadow-sm border-b border-[#D1D0CB]">
+        <div class="max-w-5xl mx-auto text-center">
+            <div class="text-sm uppercase tracking-widest text-[#7A90A4] mb-3 font-semibold">Brand Messaging Architecture</div>
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 text-[#2C2C2C]">Touchy Subjects LLC</h1>
+            <p class="text-lg md:text-xl text-[#555555] max-w-2xl mx-auto font-light">
+                An interactive exploration of product and family taglines. This platform categorizes our core messaging vectors, allowing you to discover the perfect blend of tactility, emotional resonance, and sensory interaction for any campaign.
+            </p>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-12 flex flex-col gap-16">
+
+        <section id="explorer-section" class="flex flex-col gap-8">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-semibold mb-3">Tagline Explorer</h2>
+                <p class="text-[#666666]">
+                    Navigate through our five core messaging pillars below. Click a category to view its associated taglines. Each card is interactive—simply click to copy the phrase for immediate use in your marketing materials, presentations, or product packaging.
+                </p>
+            </div>
+
+            <!-- Interactive Category Navigation -->
+            <nav id="category-nav" class="flex flex-wrap justify-center gap-3">
+                <!-- Buttons injected via JS -->
+            </nav>
+
+            <!-- Dynamic Content Area -->
+            <div id="tagline-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-h-[300px] items-start">
+                <!-- Tagline Cards injected via JS -->
+            </div>
+        </section>
+
+        <hr class="border-[#EAE7E0]">
+
+        <section id="analytics-section" class="flex flex-col md:flex-row items-center gap-8 bg-white p-8 rounded-2xl shadow-sm border border-[#EAE7E0]">
+            <div class="md:w-1/2 flex flex-col justify-center">
+                <h2 class="text-3xl font-semibold mb-4">Messaging Distribution</h2>
+                <p class="text-[#666666] mb-4">
+                    This visualization illustrates the balance of our current brand phrasing architecture. A well-rounded brand requires a mix of profound reflection, dynamic energy, and concrete physical descriptions. 
+                </p>
+                <p class="text-[#666666]">
+                    Currently, our focus is heavily weighted towards exploring the duality of physical feel and emotional weight, ensuring a comprehensive toolkit for diverse product lines. Hover over the chart segments to view the exact count of available phrases per thematic pillar.
+                </p>
+            </div>
+            <div class="md:w-1/2 w-full">
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-[#2C2C2C] text-[#EAE7E0] py-8 text-center mt-auto">
+        <p class="text-sm tracking-wider uppercase font-light">&copy; Touchy Subjects LLC &mdash; Brand Asset Framework</p>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-[#333333] text-white px-6 py-3 rounded-full shadow-lg z-50 flex items-center gap-2">
+        <span class="text-xl">&#10003;</span>
+        <span class="font-medium text-sm tracking-wide">Copied to clipboard!</span>
+    </div>
+
+    <script>
+        // Data Structure extracted from Source Report
+        const brandData = {
+            "Reflective & Philosophical": {
+                color: "#7A90A4", // Slate Blue
+                icon: "&#10024;", // Sparkles
+                description: "Deep, thought-provoking phrases focusing on personal growth, authenticity, and inner clarity.",
+                taglines: [
+                    "The ability to assess one’s own needs is a gift in itself.",
+                    "To witness one’s own growth is to master the medium.",
+                    "Surface for the soul, substance for the mind.",
+                    "Authenticity is the foundation of every masterpiece.",
+                    "The most profound conversations are often felt, not spoken."
+                ]
+            },
+            "Dynamic & Action-Oriented": {
+                color: "#D97757", // Terracotta
+                icon: "&#9889;", // Zap
+                description: "High-energy phrases emphasizing movement, rhythm, and forward momentum.",
+                taglines: [
+                    "Momentum that moves you.",
+                    "Rhythm that resonates within.",
+                    "Energy that fuels the vision.",
+                    "Flow that defies the frame.",
+                    "The spark that starts the shift."
+                ]
+            },
+            "Aesthetic & Experiential": {
+                color: "#DCA150", // Muted Mustard
+                icon: "&#127912;", // Palette
+                description: "Sensory-focused lines highlighting texture, form, and visual impact.",
+                taglines: [
+                    "Style for the senses.",
+                    "Texture for the touch.",
+                    "Form for the feeling.",
+                    "Depth for the dreamer.",
+                    "A palette for the provocative.",
+                    "Visuals that demand a second glance; textures that demand a touch."
+                ]
+            },
+            "Functional & Balanced": {
+                color: "#A58D9E", // Soft Mauve
+                icon: "&#9878;", // Scales
+                description: "Phrases communicating reliability, structure, and the harmony of opposites.",
+                taglines: [
+                    "Flex for the stability.",
+                    "Grace for the pressure.",
+                    "Structure for the spontaneity.",
+                    "Strength for the subtle.",
+                    "Precision for the passion.",
+                    "Resilience in the reach."
+                ]
+            },
+            "Tactile & Provocative": {
+                color: "#6C806A", // Sage Green
+                icon: "&#129306;", // Hand
+                description: "Brand-specific lines leaning into the duality of physical feel and emotional weight.",
+                taglines: [
+                    "Handled with care, held with purpose.",
+                    "The weight of the moment, the lightness of the craft.",
+                    "Bold enough to be a subject, soft enough to be a comfort.",
+                    "Navigating the delicate with durable design.",
+                    "Connectivity you can actually feel."
+                ]
+            }
+        };
+
+        // State Management
+        let currentCategory = "Tactile & Provocative"; // Default open
+        let chartInstance = null;
+
+        // DOM Elements
+        const navContainer = document.getElementById('category-nav');
+        const taglineContainer = document.getElementById('tagline-container');
+        const toastEl = document.getElementById('toast');
+
+        // Initialization
+        function init() {
+            renderNavigation();
+            renderTaglines(currentCategory);
+            renderChart();
+        }
+
+        // Render Navigation Pills
+        function renderNavigation() {
+            navContainer.innerHTML = '';
+            Object.keys(brandData).forEach(category => {
+                const data = brandData[category];
+                const btn = document.createElement('button');
+                
+                // Base styles
+                btn.className = `px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-300 border-2 flex items-center gap-2`;
+                
+                // Active/Inactive styles based on state
+                if (category === currentCategory) {
+                    btn.style.backgroundColor = data.color;
+                    btn.style.borderColor = data.color;
+                    btn.style.color = '#FFFFFF';
+                    btn.style.transform = 'scale(1.05)';
+                    btn.style.boxShadow = `0 4px 14px 0 ${data.color}40`;
+                } else {
+                    btn.style.backgroundColor = 'transparent';
+                    btn.style.borderColor = '#D1D0CB';
+                    btn.style.color = '#555555';
+                    
+                    // Hover effects mapped to CSS text injection to avoid inline hover issues
+                    btn.onmouseenter = () => {
+                        btn.style.borderColor = data.color;
+                        btn.style.color = data.color;
+                    };
+                    btn.onmouseleave = () => {
+                        btn.style.borderColor = '#D1D0CB';
+                        btn.style.color = '#555555';
+                    };
+                }
+
+                btn.innerHTML = `<span class="text-lg leading-none">${data.icon}</span> <span>${category}</span>`;
+                
+                btn.onclick = () => {
+                    currentCategory = category;
+                    renderNavigation(); // Re-render to update active states
+                    renderTaglines(category);
+                };
+
+                navContainer.appendChild(btn);
+            });
+        }
+
+        // Render Tagline Cards
+        function renderTaglines(category) {
+            taglineContainer.innerHTML = '';
+            const data = brandData[category];
+
+            // Add an intro card for the category context
+            const introCard = document.createElement('div');
+            introCard.className = `md:col-span-2 lg:col-span-3 mb-4 flex items-center gap-4 p-6 rounded-xl bg-white shadow-sm border-l-4`;
+            introCard.style.borderLeftColor = data.color;
+            introCard.innerHTML = `
+                <div class="text-4xl text-[${data.color}] opacity-80">${data.icon}</div>
+                <div>
+                    <h3 class="text-xl font-bold mb-1" style="color: ${data.color}">${category}</h3>
+                    <p class="text-[#666666] font-light">${data.description}</p>
+                </div>
+            `;
+            taglineContainer.appendChild(introCard);
+
+            // Render individual taglines
+            data.taglines.forEach((tagline, index) => {
+                const card = document.createElement('div');
+                card.className = `bg-white p-8 rounded-xl shadow-sm border border-[#EAE7E0] flex flex-col justify-between h-full transition-all duration-300 hover:shadow-md cursor-pointer group relative overflow-hidden`;
+                
+                // Animated accent line on hover
+                const accentLine = document.createElement('div');
+                accentLine.className = `absolute top-0 left-0 w-full h-1 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-500 ease-out`;
+                accentLine.style.backgroundColor = data.color;
+                
+                card.innerHTML = `
+                    <p class="serif text-2xl leading-relaxed text-[#2C2C2C] relative z-10">"${tagline}"</p>
+                    <div class="mt-8 flex justify-between items-center text-sm font-medium text-[#888888] group-hover:text-[${data.color}] transition-colors duration-300">
+                        <span class="uppercase tracking-widest text-xs">Phrase 0${index + 1}</span>
+                        <span class="flex items-center gap-1 bg-[#F9F8F6] px-3 py-1.5 rounded-md border border-[#EAE7E0] group-hover:bg-[${data.color}10] transition-colors">
+                            <span class="text-lg">&#128464;</span> Copy
+                        </span>
+                    </div>
+                `;
+                
+                card.prepend(accentLine);
+
+                // Copy to clipboard logic
+                card.onclick = () => {
+                    copyToClipboard(tagline);
+                    showToast();
+                };
+
+                // Add staggered animation entrance
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                taglineContainer.appendChild(card);
+                
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 75);
+            });
+        }
+
+        // Utility: Copy to Clipboard (Fallback method for broader support in iframes)
+        function copyToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            // Prevent scrolling to bottom of page in MS Edge
+            textArea.style.position = "fixed";
+            textArea.style.left = "-999999px";
+            textArea.style.top = "-999999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Unable to copy', err);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Utility: Show Toast
+        function showToast() {
+            toastEl.classList.add('show');
+            setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 2500);
+        }
+
+        // Render Chart.js Visualization
+        function renderChart() {
+            const ctx = document.getElementById('distributionChart').getContext('2d');
+            
+            const labels = Object.keys(brandData);
+            const dataCounts = labels.map(key => brandData[key].taglines.length);
+            const bgColors = labels.map(key => brandData[key].color);
+
+            chartInstance = new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Number of Taglines',
+                        data: dataCounts,
+                        backgroundColor: bgColors.map(color => color + '99'), // 60% opacity
+                        borderColor: bgColors,
+                        borderWidth: 2,
+                        hoverBackgroundColor: bgColors
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            ticks: { display: false },
+                            grid: { color: '#EAE7E0' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 12
+                                },
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(44, 44, 44, 0.9)',
+                            titleFont: { family: "'Inter', sans-serif", size: 14 },
+                            bodyFont: { family: "'Inter', sans-serif", size: 13 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.raw} phrases available`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Run on load
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
